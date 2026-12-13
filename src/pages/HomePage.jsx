@@ -26,6 +26,7 @@ import { Sequence, SequenceItem } from '../components/app/motion'
 import IconTile from '../components/app/IconTile'
 import { BrandMark } from '../components/Brand'
 import { TAX_YEAR, FILING_YEAR } from '../data/taxSeason.js'
+import { STATUS_QUESTION_COUNT } from '../data/statusQuestions.js'
 import useAuth from '../hooks/useAuth'
 import { Navbar } from '../components/Navbar'
 
@@ -338,7 +339,7 @@ const FEATURES = [
     icon: ShieldCheck,
     tone: 'blue',
     title: 'Know what to file',
-    body: 'Answer 5 questions and see the forms that apply to your visa, income and country.',
+    body: `Answer ${STATUS_QUESTION_COUNT} questions and see the forms that apply to your visa, income and country.`,
   },
   {
     icon: Globe2,
@@ -406,7 +407,7 @@ export default function HomePage() {
             </SequenceItem>
             <SequenceItem>
               <h1 className="mt-6 text-[44px] font-bold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[68px]">
-                Answer 5 questions.
+                Answer {STATUS_QUESTION_COUNT} questions.
                 <br />
                 Get your exact tax forms.
               </h1>

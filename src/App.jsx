@@ -46,13 +46,17 @@ function LazySuspense({ children }) {
 
 function ProtectedRoute({ children }) {
   const { user, loading, exitPath } = useAuth()
+  const location = useLocation()
 
   if (loading) {
     return <SessionSplash />
   }
 
   if (!user) {
-    return <Navigate to={exitPath} replace />
+    // Remember the screen they asked for, so signing in brings them back to it
+    // (src/utils/returnPath.js). After a sign-out exitPath is the chosen destination instead.
+    const from = `${location.pathname}${location.search}${location.hash}`
+    return <Navigate to={exitPath} replace state={exitPath === '/login' ? { from } : undefined} />
   }
 
   return children

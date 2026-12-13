@@ -82,6 +82,20 @@ test.describe('signing in', () => {
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('button', { name: /continue with google/i })).toBeVisible()
   })
+
+  // Before 2026-12-13 every sign-in landed on Home, whatever screen sent the student to Login.
+  test('signing in with Google from a signed-in screen returns to that screen', async ({ page }) => {
+    const supabase = await mockSupabase(page, { metadata: PROFILE })
+    active = supabase
+    await page.addInitScript(() => localStorage.setItem('f1_disclaimer_ack_v1', 'true'))
+    await page.goto('/chat')
+    await expect(page).toHaveURL(/\/login$/)
+    await page.getByRole('button', { name: /continue with google/i }).click()
+    await expect(page).toHaveURL(/\/chat$/)
+    expect(await hasSession(page)).toBe(true)
+    // The remembered screen is used once: a later sign-in from Login itself goes Home.
+    expect(await page.evaluate(() => sessionStorage.getItem('f1_return_to'))).toBeNull()
+  })
 })
 
 test.describe('account sync', () => {

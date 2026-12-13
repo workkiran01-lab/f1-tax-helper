@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LoaderCircle, UserRound } from 'lucide-react'
 import supabase from '../utils/supabase'
 import useAuth from '../hooks/useAuth'
+import { rememberReturnPath, returnPathFromState } from '../utils/returnPath.js'
 import { Brand, BrandMark } from '../components/Brand'
 import { ThemeToggle } from '../components/app/ThemeSwitch'
 import { Sequence, SequenceItem } from '../components/app/motion'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, loading: authLoading, signInAsGuest } = useAuth()
+  // The screen that sent them here, if a signed-in screen did; Home otherwise.
+  const next = returnPathFromState(location.state)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
@@ -26,9 +30,9 @@ export default function LoginPage() {
     // Guests stay on this page so they can upgrade to a Google account; before,
     // they were bounced to /welcome and could only sign in by signing out first.
     if (!authLoading && user && !user.is_guest) {
-      navigate('/home', { replace: true })
+      navigate(next, { replace: true })
     }
-  }, [authLoading, navigate, user])
+  }, [authLoading, navigate, next, user])
 
   const handleGoogleSignIn = async () => {
     setError('')
@@ -37,6 +41,7 @@ export default function LoginPage() {
 
     try {
       if (!supabase) throw new Error('Google sign-in is unavailable. You can continue as a guest.')
+      rememberReturnPath(next)
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -106,7 +111,7 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={() => signInAsGuest('/home')}
+              onClick={() => signInAsGuest(next)}
               disabled={loading}
               className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-6 text-[17px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-50"
             >

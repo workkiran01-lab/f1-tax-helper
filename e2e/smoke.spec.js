@@ -31,7 +31,7 @@ test.describe('pre-rendered information pages', () => {
     test.use({ javaScriptEnabled: false })
     test('shows its headline and a working link into the app', async ({ page }) => {
       await page.goto('/')
-      await expect(page.getByRole('heading', { level: 1, name: /answer 5 questions/i })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: /answer \d+ questions/i })).toBeVisible()
       await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible()
     })
     test('app routes still start from the empty shell, not the landing page', async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe('pre-rendered information pages', () => {
     // Arriving from another page still plays the entry animation: the skip is first paint only.
     await page.goto('/faq')
     await page.locator('a[href="/"]').first().click()
-    await expect(page.getByRole('heading', { level: 1, name: /answer 5 questions/i })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /answer \d+ questions/i })).toBeVisible()
   })
   test('the app takes over the guide without showing a loading skeleton, and keeps the section in view', async ({
     page,
@@ -91,7 +91,7 @@ test.describe('pre-rendered information pages', () => {
 
 test.describe('public pages', () => {
   for (const [path, heading] of [
-    ['/', /Answer 5 questions/i],
+    ['/', /Answer \d+ questions/i],
     ['/privacy', /privacy/i],
     ['/terms', /terms/i],
     ['/disclaimer', /disclaimer|not tax advice|information/i],
@@ -192,6 +192,23 @@ test.describe('first visit', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/hi/i)
     await expect(gate).toBeHidden()
     await expect(page.getByText(/not tax or legal advice/i)).toBeVisible()
+  })
+})
+
+test.describe('returning to the screen that asked for sign-in', () => {
+  test('a guest who opens Ask AI signed out lands back on Ask AI', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('f1_disclaimer_ack_v1', 'true'))
+    await page.goto('/chat')
+    await expect(page).toHaveURL(/\/login$/)
+    await page.getByRole('button', { name: /continue as guest/i }).click()
+    await expect(page).toHaveURL(/\/chat$/)
+    await expect(page.getByLabel('Your tax question')).toBeVisible()
+  })
+  test('opening Login directly still goes to Home', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('f1_disclaimer_ack_v1', 'true'))
+    await page.goto('/login')
+    await page.getByRole('button', { name: /continue as guest/i }).click()
+    await expect(page).toHaveURL(/\/home$/)
   })
 })
 
