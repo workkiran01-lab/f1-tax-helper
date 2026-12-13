@@ -237,13 +237,22 @@ test.describe('signing out and deleting the account', () => {
     await expect(page).toHaveURL(/\/login$/)
   })
 
-  test('a failed sign-out says so and keeps the session', async ({ page }) => {
-    await signedIn(page, { fail: { logout: 500 } })
+  // supabase-js removes the local session before it calls /logout, so a server error there
+  // must not leave the app showing a signed-in account with no session behind it.
+  test('a failed server sign-out still signs this device out and clears its data', async ({
+    page,
+  }) => {
+    const supabase = await signedIn(page, { fail: { logout: 500 } })
     await page.goto('/account')
+    await page.evaluate((key) => localStorage.setItem(key, '{"w2":true}'), userKey)
     await page.getByRole('button', { name: 'Sign out' }).click()
-    await expect(page.getByText(/sign out failed/i)).toBeVisible()
-    await expect(page).toHaveURL(/\/account$/)
-    expect(await hasSession(page)).toBe(true)
+    await expect(page).toHaveURL(/\/$/)
+    expect(supabase.logouts()).toHaveLength(1)
+    await expect(page.getByText(/sign out failed/i)).toHaveCount(0)
+    expect(await hasSession(page)).toBe(false)
+    expect(await page.evaluate((key) => localStorage.getItem(key), userKey)).toBeNull()
+    await page.goto('/taxes')
+    await expect(page).toHaveURL(/\/login$/)
   })
 
   test('deleting the account calls the delete function, signs out and clears this browser', async ({

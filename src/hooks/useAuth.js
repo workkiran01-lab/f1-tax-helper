@@ -45,8 +45,18 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(
     async (path = '/login') => {
       if (supabase && user && !user.is_guest) {
-        const { error } = await supabase.auth.signOut({ scope: 'local' })
-        if (error) throw new Error('Sign out failed. Please try again.')
+        // supabase-js (auth-js 2.120+) removes the local session before it asks the server to
+        // revoke the refresh token, so a failed request no longer means this device is still
+        // signed in. Finish signing out unless a session is actually left in storage; the
+        // unrevoked refresh token expires on its own. Log only the status, never user data.
+        const { error } = await supabase.auth
+          .signOut({ scope: 'local' })
+          .catch((thrown) => ({ error: thrown }))
+        if (error) {
+          const { data } = await supabase.auth.getSession().catch(() => ({ data: {} }))
+          if (data?.session) throw new Error('Sign out failed. Please try again.')
+          console.warn('Sign-out: server revoke failed; this device is signed out.', error.status)
+        }
       }
       clearUserStorage(user?.id || 'guest')
       removeStored(GUEST_SESSION_KEY)
