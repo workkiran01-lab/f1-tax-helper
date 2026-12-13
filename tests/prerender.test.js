@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { render } from '../src/prerender.jsx'
+import { STATUS_QUESTION_COUNT } from '../src/data/statusQuestions.js'
 import { injectPage, checkPage, escapeHtml } from '../scripts/prerender.mjs'
 import { APP_SHELL_FILE, PAGE_META, PRERENDERED_ROUTES, canonicalUrl, prerenderedFile } from '../src/data/site.js'
 
@@ -23,7 +24,8 @@ describe('pre-rendered pages', () => {
   })
   it('renders the landing page signed out, with its headline visible and nothing mid-animation', () => {
     const { html } = render('/')
-    expect(html).toMatch(/<h1[^>]*>Answer 5 questions\./)
+    // The headline's count is the status check's real number of questions.
+    expect(html).toMatch(new RegExp(`<h1[^>]*>Answer (<!-- -->)?${STATUS_QUESTION_COUNT}(<!-- -->)? questions\\.`))
     expect(html).toContain('Get your exact tax forms.')
     // A fixed signed-out visitor: the static page must not say it is loading a session.
     expect(html).toContain('Sign in')
