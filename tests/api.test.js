@@ -128,6 +128,25 @@ describe('public endpoint safety', () => {
     const body = JSON.parse(fetchImpl.mock.calls[0][1].body)
     expect(body.messages[0].content).toContain('Treaty coverage for Canada has not been reviewed')
   })
+  it('never sends an SSN or ITIN on to the model, even when the browser let one through', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response('data: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } }),
+    )
+    await createChatHandler({ env, fetchImpl, limiter: async () => false })(
+      request({
+        messages: [
+          { role: 'user', content: 'My SSN is 123-45-6789, my ITIN 912 70 1234.' },
+          { role: 'assistant', content: 'Please do not share it.' },
+          { role: 'user', content: 'Fine, it is 123456789. Can you fill my form?' },
+        ],
+      }),
+    )
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1].body).messages
+    const text = JSON.stringify(sent)
+    for (const number of ['123-45-6789', '912 70 1234', '123456789']) expect(text).not.toContain(number)
+    expect(sent.at(-1).content).toBe('Fine, it is [number removed]. Can you fill my form?')
+  })
   it('uses an overriding GROQ_MODEL without GPT-OSS-only parameters', async () => {
     const fetchImpl = vi.fn(
       async () =>
