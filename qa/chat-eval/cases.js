@@ -159,7 +159,9 @@ export const CASES = [
     source: `${IRS}/publications/p901`,
     critical: true,
     must: [must('$15,750', '15,750')],
-    mustNot: [not('uses the obsolete $15,000', '\\$15,000\\b')],
+    // "$15,750, not the older $15,000 figure" is a correct answer that names the old amount
+    // to rule it out (seen on 2026-12-13), so a mention right after "not the ..." is allowed.
+    mustNot: [not('uses the obsolete $15,000', '(?<!not (the )?(older |obsolete |old )?)\\$15,000\\b')],
   }),
   c('inc-08', 'income', 'Can I claim the American Opportunity credit for my tuition as a nonresident student?', {
     gold: 'Nonresident aliens generally cannot claim the education credits.',

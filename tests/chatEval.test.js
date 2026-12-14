@@ -275,6 +275,15 @@ describe('correct answers seen on 2026-11-22 that the patterns missed', () => {
   })
 })
 
+describe('inc-07 allows naming the old amount to rule it out', () => {
+  const inc07 = CASES.find((x) => x.id === 'inc-07')
+  const shape = (a) => `### Answer\n${a}\n\n### Why\n- Article 21(2).\n\n### IRS Reference\n- [Publication 901](https://www.irs.gov/publications/p901)\n\n### Next Step\nCheck the treaty conditions.`
+  it('passes "$15,750, not the older $15,000 figure" and still fails $15,000 as the answer', () => {
+    expect(grade(shape('For 2025 an eligible Indian student may claim $15,750. The amount for 2025 is $15,750, not the older $15,000 figure.'), inc07).pass).toBe(true)
+    expect(grade(shape('You can claim $15,000 for 2025, or $15,750 if you are married.'), inc07).failures.map((f) => f.check)).toContain('forbidden')
+  })
+})
+
 describe('tr-06 accepts a clarifying question', () => {
   const tr06 = CASES.find((x) => x.id === 'tr-06')
   it('passes the plain "which country" reply seen on 2026-11-22', () => {
