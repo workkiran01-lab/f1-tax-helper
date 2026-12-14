@@ -259,6 +259,31 @@ test.describe('guest journey', () => {
     })
   })
 
+  test('chat refuses to send an SSN and sends the question once the number is removed', async ({
+    page,
+  }) => {
+    const sent = []
+    await page.route('**/api/chat', (route) => {
+      sent.push(route.request().postDataJSON())
+      return route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse('Thanks.') })
+    })
+    await page.goto('/chat')
+    const box = page.getByLabel('Your tax question')
+    await box.fill('My SSN is 123-45-6789, can you fill my form?')
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect(page.getByRole('alert')).toContainText(/looks like an SSN or ITIN/i)
+    // Not sent, not shown in the conversation, and left in the box to edit.
+    expect(sent).toHaveLength(0)
+    await expect(page.getByText('My SSN is 123-45-6789')).toHaveCount(0)
+    await expect(box).toHaveValue(/123-45-6789/)
+    await box.fill('Can you fill my form?')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect(page.getByText('Thanks.')).toBeVisible()
+    expect(sent).toHaveLength(1)
+    expect(JSON.stringify(sent[0])).not.toMatch(/\d{3}-\d{2}-\d{4}/)
+  })
+
   test('chat says so when an answer was cut off at the cap, and not when it finished', async ({
     page,
   }) => {

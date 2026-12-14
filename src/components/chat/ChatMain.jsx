@@ -1,5 +1,6 @@
 import { readChatStream, safeIRSUrl, wasCutShort } from '../../utils/chatStream.js'
 import { fitChatHistory } from '../../../lib/chatLimits.js'
+import { containsSsnLike } from '../../../lib/sensitiveNumbers.js'
 import { useEffect, useMemo, useState, useRef, useCallback, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUp, ChevronDown, Copy, LoaderCircle } from 'lucide-react'
@@ -9,6 +10,8 @@ import { suggestionsFor } from '../../utils/chatSuggestions.js'
 import { trackEvent } from '../../utils/usage.js'
 
 const MAX_INPUT = 2000
+export const SSN_WARNING =
+  'That looks like an SSN or ITIN, so it was not sent. Remove the number and ask again: the chat never needs it, and Form 8843 is filled in on your own device.'
 
 function buildWelcomeMessage(initialContext) {
   if (initialContext?.answers) {
@@ -349,6 +352,12 @@ export function ChatMain({ initialContext, navigationKey, onMessagesChange }) {
   const handleSend = async () => {
     const text = input.trim()
     if (!text || isLoading || requestRef.current) return
+    // Never send an SSN or ITIN: keep the text in the box so the student can remove it.
+    if (containsSsnLike(text)) {
+      setRequestError(SSN_WARNING)
+      inputRef.current?.focus()
+      return
+    }
     const controller = new AbortController()
     requestRef.current = controller
     const current = () => requestRef.current === controller && !controller.signal.aborted
@@ -545,7 +554,11 @@ export function ChatMain({ initialContext, navigationKey, onMessagesChange }) {
               aria-label="Your tax question"
               type="text"
               value={input}
-              onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT))}
+              onChange={(e) => {
+                const next = e.target.value.slice(0, MAX_INPUT)
+                setInput(next)
+                if (requestError === SSN_WARNING && !containsSsnLike(next)) setRequestError('')
+              }}
               onKeyDown={(e) =>
                 e.key === 'Enter' && !e.nativeEvent.isComposing && !isLoading && handleSend()
               }
